@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.5, viewport-fit=cover" />
+  <title>Өнөөдөр тэр өдөр! — Дариагийн төрсөн өдрийн сюрприз</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --text-plum: #4a2040;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(180deg, #fff0f5 0%, #fff7ed 45%, #fdf2f8 100%);
+      color: var(--text-plum);
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .font-title {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Унших явцын дээд зураас */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      width: 0%;
+      background: linear-gradient(90deg, #f472b6, #fb7185, #fbbf24, #f472b6);
+      z-index: 70;
+      transition: width 0.15s ease-out;
+    }
+
+    /* Зөөлөн хөвөх чимэглэлүүд */
+    @keyframes floatUp {
+      0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.7; }
+      50% { transform: translateY(-14px) rotate(8deg); opacity: 1; }
+    }
+    .float-deco {
+      animation: floatUp 5s ease-in-out infinite;
+      pointer-events: none;
+      user-select: none;
+    }
+    .float-delay-1 { animation-delay: 1s; }
+    .float-delay-2 { animation-delay: 2.2s; }
+    .float-delay-3 { animation-delay: 3.4s; }
+
+    /* Бэлгийн товч зөөлөн цохилох */
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 10px 25px rgba(236, 72, 153, 0.35); }
+      50% { transform: scale(1.04); box-shadow: 0 14px 32px rgba(244, 63, 94, 0.45); }
+    }
+    .pulse-btn {
+      animation: softPulse 2.4s ease-in-out infinite;
+    }
+
+    /* Комик хуудасны хүрээ */
+    .comic-page-wrapper {
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 8px 26px rgba(236, 72, 153, 0.12), 0 2px 8px rgba(74, 32, 64, 0.06);
+      overflow: hidden;
+      border: 2px solid #fce7f3;
+    }
+    .comic-page-wrapper canvas {
+      display: block;
+      width: 100% !important;
+      height: auto !important;
+    }
+
+    /* Дээд шилэн цэс */
+    .glass-nav {
+      background: rgba(255, 245, 247, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(244, 114, 182, 0.25);
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+
+    /* Шилжилт */
+    .fade-in {
+      animation: fadeIn 0.55s ease forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-200 selection:text-pink-900">
+
+  <!-- Унших явцын зураас (Комик нээгдэх үед л ажиллана) -->
+  <div id="progress-bar"></div>
+
+  <!-- Арын хөвөх төрсөн өдрийн чимэглэлүүд -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none z-0 opacity-65">
+    <span class="float-deco absolute top-20 left-4 text-2xl sm:text-3xl">🎈</span>
+    <span class="float-deco float-delay-1 absolute top-40 right-5 text-xl sm:text-2xl">✨</span>
+    <span class="float-deco float-delay-2 absolute top-96 left-6 text-xl sm:text-2xl">🌸</span>
+    <span class="float-deco float-delay-3 absolute bottom-28 right-6 text-2xl sm:text-3xl">🎀</span>
+    <span class="float-deco float-delay-1 absolute bottom-16 left-6 text-xl sm:text-2xl">💖</span>
+  </div>
+
+  <!-- ================================================= -->
+  <!-- 1. НҮҮР ХУУДАС (ЭХЛЭХДЭЭ ЗӨВХӨН ЭНЭ ХАРАГДАНА)     -->
+  <!-- ================================================= -->
+  <section id="landing-screen" class="relative z-10 min-h-screen min-h-[100dvh] flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md md:max-w-lg text-center p-7 sm:p-10 rounded-[32px] bg-white/85 backdrop-blur-md border-2 border-pink-200 shadow-2xl shadow-pink-200/60 fade-in">
+      <div class="inline-flex items-center gap-1.5 bg-pink-100 text-pink-600 text-xs font-extrabold uppercase tracking-wider px-4 py-1.5 rounded-full mb-5">
+        <span>🎀</span> 2026.12.27 • Тусгай сюрприз <span>🎀</span>
+      </div>
+
+      <div class="text-6xl sm:text-7xl mb-4 drop-shadow-sm">🎁</div>
+
+      <h1 class="font-title text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 mb-3 leading-tight">
+        Төрсөн өдрийн мэнд хүргэе, Дариа!
+      </h1>
+
+      <p class="text-sm sm:text-base text-pink-900/80 max-w-sm mx-auto leading-relaxed mb-6">
+        Чиний 21 насны төрсөн өдөрт зориулж гурван найзын өвлийн болзоог комик болгон бэлдлээ. Бэлэн үү? 💕
+      </p>
+
+      <div class="flex flex-wrap justify-center gap-2 text-xs font-bold text-pink-700 mb-8">
+        <span class="bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">🌸 Намуунаа</span>
+        <span class="bg-pink-50 border border-pink-200 px-3 py-1 rounded-full">🖤 Ариука</span>
+        <span class="bg-rose-100 border border-rose-300 px-3 py-1 rounded-full">👑 Дариа</span>
+      </div>
+
+      <button onclick="openSurprise()" class="pulse-btn w-full sm:w-auto bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 text-white font-extrabold text-base sm:text-lg px-9 py-4 rounded-full transition active:scale-95 flex items-center justify-center gap-2 mx-auto">
+        <span>🎉</span>
+        <span>Сюрприз үзэх</span>
+      </button>
+
+      <div class="mt-4">
+        <a href="./comic.pdf" download="Daria-Birthday-Comic.pdf" class="inline-flex items-center gap-1.5 text-xs font-bold text-pink-500 hover:text-pink-700 underline underline-offset-4 transition">
+          <span>⬇️</span> PDF хэлбэрээр татах
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================= -->
+  <!-- 2. КОМИК УНШИХ ХЭСЭГ (ТОВЧ ДАРСНЫ ДАРАА НЭЭГДЭНЭ) -->
+  <!-- ================================================= -->
+  <div id="comic-view" class="hidden">
+
+    <!-- Дээд цэс (Sticky Navbar) -->
+    <header class="glass-nav fixed top-0 left-0 right-0 z-50 px-3 sm:px-5 pb-3 flex items-center justify-between gap-2">
+      <button onclick="goBackHome()" class="flex items-center gap-1.5 text-pink-700 hover:text-pink-900 font-bold text-xs sm:text-sm bg-white/80 border border-pink-200 px-2.5 py-1.5 rounded-full active:scale-95 transition">
+        <span>←</span>
+        <span class="hidden sm:inline">Буцах</span>
+      </button>
+
+      <span id="page-indicator" class="text-xs font-extrabold text-pink-600 bg-pink-100/90 border border-pink-200 px-3 py-1 rounded-full whitespace-nowrap">
+        Ачаалж байна...
+      </span>
+
+      <div class="flex items-center gap-1.5">
+        <a href="./comic.pdf" download="Daria-Birthday-Comic.pdf" title="PDF татах" class="bg-white/90 hover:bg-pink-50 border border-pink-200 text-pink-600 text-xs font-bold px-2.5 py-1.5 rounded-full transition flex items-center gap-1 active:scale-95">
+          <span>⬇️</span>
+          <span class="hidden sm:inline">Татах</span>
+        </a>
+        <button onclick="fireConfetti(false)" class="bg-gradient-to-r from-pink-500 to-rose-400 text-white text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-full shadow-md shadow-pink-200 transition active:scale-95 flex items-center gap-1">
+          <span>🎉</span>
+          <span class="hidden md:inline">Баяр хүргэх</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Гол контент (Гар утас, iPad, Компьютер бүгдэд таарах өргөн) -->
+    <main class="relative z-10 w-full max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto px-2.5 sm:px-5 pt-20 pb-24">
+
+      <!-- PDF уншиж байх үеийн төлөв -->
+      <div id="loading-box" class="text-center py-14 px-4 rounded-3xl bg-white/80 border border-pink-200 mb-6 mt-4 shadow-sm">
+        <div class="text-4xl mb-3 animate-bounce">🎀</div>
+        <p class="font-bold text-pink-600 text-sm sm:text-base">Комикийн хуудсуудыг ачаалж байна...</p>
+        <p id="loading-sub" class="text-xs text-pink-400 mt-1">Түр хүлээгээрэй</p>
+      </div>
+
+      <!-- Алдаа гарсан үед -->
+      <div id="error-box" class="hidden text-center py-10 px-5 rounded-3xl bg-rose-50 border-2 border-rose-200 mb-6 mt-4">
+        <div class="text-3xl mb-2">🥺</div>
+        <p class="font-bold text-rose-700 text-sm mb-2">comic.pdf файлыг ачаалж чадсангүй.</p>
+        <p class="text-xs text-rose-500 mb-4">GitHub дээрээ <code>index.html</code> болон <code>comic.pdf</code> хоёрыг нэг хавтсанд байршуулсан эсэхээ шалгаарай.</p>
+        <a href="./comic.pdf" download="Daria-Birthday-Comic.pdf" class="inline-flex items-center gap-1.5 bg-rose-500 text-white text-xs font-bold px-4 py-2 rounded-full">
+          ⬇️ PDF-ийг шууд татах
+        </a>
+      </div>
+
+      <!-- Комик хуудсууд энд дарааллаар нь үүснэ -->
+      <div id="comic-container" class="flex flex-col gap-4 sm:gap-6"></div>
+
+      <!-- Төгсгөлийн карт -->
+      <section id="footer-card" class="hidden mt-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-pink-100 via-rose-50 to-amber-50 border-2 border-pink-200 text-center shadow-lg shadow-pink-100">
+        <div class="text-4xl mb-2">🥳🎂💖</div>
+        <h2 class="font-title text-2xl sm:text-3xl font-bold text-pink-700 mb-2">Оройг сайхан өнгөрүүлээрэй, охид оо!</h2>
+        <p class="text-sm text-pink-900/80 mb-5 leading-relaxed">
+          Жинхэнэ нөхөрлөл өвлийн хүйтнийг ч дулаацуулдаг.<br>
+          <span class="font-bold text-pink-600">— Намуунаагийн хөөрхөн найз залуугаас 💕</span>
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="fireConfetti(true)" class="bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 text-white font-extrabold text-sm px-6 py-3 rounded-full shadow-lg shadow-pink-200 hover:scale-105 active:scale-95 transition">
+            🎉 Дахин баяр хүргэх!
+          </button>
+          <a href="./comic.pdf" download="Daria-Birthday-Comic.pdf" class="bg-white hover:bg-pink-50 text-pink-600 border-2 border-pink-200 font-extrabold text-sm px-6 py-3 rounded-full transition active:scale-95">
+            ⬇️ PDF татаж авах
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Дээш буцах товч -->
+    <button id="scroll-top-btn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})"
+      class="fixed bottom-5 right-4 sm:right-6 z-50 bg-white/95 hover:bg-pink-50 text-pink-600 border-2 border-pink-200 w-11 h-11 rounded-full shadow-lg flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 text-lg font-bold">
+      ↑
+    </button>
+  </div>
+
+  <script>
+    // PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    // GITHUB ДЭЭРХ PDF ФАЙЛЫН НЭР (Хэрэв нэрээ өөрчилбөл энд мөн солиорой)
+    const PDF_URL = './comic.pdf';
+
+    const landingScreen = document.getElementById('landing-screen');
+    const comicView = document.getElementById('comic-view');
+    const container = document.getElementById('comic-container');
+    const loadingBox = document.getElementById('loading-box');
+    const loadingSub = document.getElementById('loading-sub');
+    const errorBox = document.getElementById('error-box');
+    const pageIndicator = document.getElementById('page-indicator');
+    const footerCard = document.getElementById('footer-card');
+    const progressBar = document.getElementById('progress-bar');
+    const scrollTopBtn = document.getElementById('scroll-top-btn');
+
+    let totalPages = 0;
+    let isComicLoaded = false;
+
+    // Confetti цацах
+    function fireConfetti(big = false) {
+      const colors = ['#f472b6', '#fb7185', '#fbbf24', '#c084fc', '#ffffff'];
+      confetti({
+        particleCount: big ? 130 : 70,
+        spread: big ? 95 : 70,
+        origin: { y: 0.65 },
+        colors: colors
+      });
+    }
+
+    // "Сюрприз үзэх" товч дарахад
+    function openSurprise() {
+      fireConfetti(true);
+      landingScreen.classList.add('hidden');
+      comicView.classList.remove('hidden');
+      comicView.classList.add('fade-in');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      if (!isComicLoaded) {
+        loadComic();
+      }
+    }
+
+    // Нүүр хуудас руу буцах
+    function goBackHome() {
+      comicView.classList.add('hidden');
+      landingScreen.classList.remove('hidden');
+      progressBar.style.width = '0%';
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // PDF-ийг бүх хуудсаар нь шууд доош гүйлгэдэг байдлаар зурах
+    async function loadComic() {
+      try {
+        const pdf = await pdfjsLib.getDocument(PDF_URL).promise;
+        totalPages = pdf.numPages;
+        loadingSub.textContent = `Нийт ${totalPages} хуудас бэлдэж байна...`;
+        pageIndicator.textContent = `1 / ${totalPages}`;
+
+        // Гар утас (iPhone/Android), iPad, Desktop дээр тод харагдах нягтаршил
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const containerWidth = container.clientWidth || Math.min(window.innerWidth - 24, 720);
+
+        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'comic-page-wrapper relative';
+          wrapper.dataset.page = pageNum;
+
+          const badge = document.createElement('div');
+          badge.className = 'absolute top-2.5 right-2.5 bg-white/85 backdrop-blur text-pink-600 border border-pink-200 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm z-10';
+          badge.textContent = `${pageNum} / ${totalPages}`;
+          wrapper.appendChild(badge);
+
+          const canvas = document.createElement('canvas');
+          wrapper.appendChild(canvas);
+          container.appendChild(wrapper);
+
+          const page = await pdf.getPage(pageNum);
+          const unscaledViewport = page.getViewport({ scale: 1 });
+          const scale = (containerWidth / unscaledViewport.width) * dpr;
+          const viewport = page.getViewport({ scale: Math.max(scale, 1.5) });
+
+          const context = canvas.getContext('2d');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+
+          await page.render({ canvasContext: context, viewport: viewport }).promise;
+
+          if (pageNum === 1) {
+            loadingBox.classList.add('hidden');
+          }
+        }
+
+        isComicLoaded = true;
+        footerCard.classList.remove('hidden');
+        observePages();
+      } catch (err) {
+        console.error(err);
+        loadingBox.classList.add('hidden');
+        errorBox.classList.remove('hidden');
+        pageIndicator.textContent = 'Алдаа';
+      }
+    }
+
+    // Одоо аль хуудсыг уншиж байгааг мэдрэгч
+    function observePages() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            pageIndicator.textContent = `${entry.target.dataset.page} / ${totalPages}`;
+          }
+        });
+      }, { threshold: 0.4 });
+
+      document.querySelectorAll('.comic-page-wrapper').forEach(el => observer.observe(el));
+    }
+
+    // Scroll progress bar болон дээш буцах товч
+    window.addEventListener('scroll', () => {
+      if (comicView.classList.contains('hidden')) return;
+
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const percent = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      progressBar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+
+      if (scrollTop > 350) {
+        scrollTopBtn.classList.remove('opacity-0', 'pointer-events-none');
+      } else {
+        scrollTopBtn.classList.add('opacity-0', 'pointer-events-none');
+      }
+    });
+  </script>
+</body>
+</html>
